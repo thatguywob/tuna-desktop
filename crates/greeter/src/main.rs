@@ -1566,7 +1566,7 @@ fn fallback_default_session<'a>(offered: &[&'a str], announced: &str) -> Option<
     if offered.contains(&"tuna") {
         return Some("tuna");
     }
-    (offered.len() == 1).then_some(offered[0])
+    (offered.len() == 1).then(|| offered[0])
 }
 
 /// Release version stamped at build time: `TUNA_VERSION` (a `vX.Y.Z` tag
