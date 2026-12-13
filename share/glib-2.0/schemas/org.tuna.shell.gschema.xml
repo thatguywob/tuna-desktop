@@ -878,4 +878,18 @@
       </description>
     </key>
   </schema>
+  <schema id="org.tuna.shell.launcher" path="/org/tuna/shell/launcher/">
+    <key name="app-ids" type="as">
+      <default>[]</default>
+      <summary>Verified launcher app ids</summary>
+      <description>
+        Application ids (matched against wp_security_context_v1, never
+        the client's own set_app_id) whose xdg_toplevel windows use
+        launcher placement: floating, centred on the pointer's output,
+        above normal windows and below shell popups and the lock screen,
+        and excluded from the scroll strip, Alt+Tab, the overview and
+        the dock. Empty by default: GNOME 51 has no third-party launcher.
+      </description>
+    </key>
+  </schema>
 </schemalist>
