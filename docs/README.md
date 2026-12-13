@@ -80,9 +80,19 @@ and plans under `.spektacular/` are historical records, not current state
 
 - [development.md](development.md) — prerequisites, project structure,
   running the nested compositor, common tasks.
-- [testing.md](testing.md) — every CI check run locally: `just` recipes,
-  lane selection, nested proofs, the Marlin VM lane, the ledger check,
-  stress and fuzzing.
+- [testing.md](testing.md) — index of local and CI testing guides (split
+  into three topic files below to avoid merge hotspots):
+  - [testing/ci-lanes-and-checklist.md](testing/ci-lanes-and-checklist.md) —
+    PR lane selection, merge queue, called workflows, dependency caches,
+    `just` recipes and slices, pre-PR checks, and unit-test settings fixtures.
+  - [testing/nested-and-vm-proofs.md](testing/nested-and-vm-proofs.md) —
+    nested proof jobs, native Orca speech proof, Marlin VM lane, output
+    hotplug storm, session transitions, IBus owner, pointer barriers,
+    stress suite, decoder fuzzing, and failure triage.
+  - [testing/parity-and-perf.md](testing/parity-and-perf.md) — parity
+    ledger checks, animation clock and motion policy, frame cost, rounded
+    background blur parity, pixel parity capture, release screenshots,
+    slideshow receipts, and installed Core app evidence.
 - [test-strategy.md](test-strategy.md) — verification layers and required
   journeys. Read when deciding how a requirement is proved.
 - [requirements.md](requirements.md) — parent requirements R1–R16 used for
