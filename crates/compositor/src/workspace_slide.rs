@@ -700,7 +700,16 @@ impl WorkspaceSlide {
             WorkspaceEdge::Left => -1.0,
             WorkspaceEdge::Right => 1.0,
         };
-        let shown = self.value(now);
+        // An edge input right after a switch addresses the workspace the
+        // strip is committed to, not the frame it is drawn on: while the
+        // switch ease is still in flight the strip shows the previous
+        // workspace, and the guard below would reject the bump for the
+        // whole switch. A swipe is different — it catches the strip where
+        // it is drawn — but a bump is a command about the edge workspace.
+        let shown = match &self.phase {
+            Phase::Easing { to, .. } if *to == base => Some(*to),
+            _ => self.value(now),
+        };
         if shown.is_some_and(|shown| (shown - base) * dir < -SNAP_EPSILON) {
             return false;
         }
@@ -1526,20 +1535,25 @@ mod tests {
 
         // Interior bound from workspace 1 on a 4-workspace strip stops at 2.0.
         slide.observe(1, &[0, 1, 2, 3], 1000, on, false, t0 + ms(1000));
-        slide.begin_swipe(1, &[0, 1, 2, 3], 1000, on, 2000, t0 + ms(1000));
+        // The switch ease must finish first: a swipe beginning mid-ease
+        // catches the strip where it is drawn (see
+        // a_swipe_catches_a_switch_in_flight), so it cannot start at 1.0.
+        slide.step(t0 + ms(1250));
+        slide.begin_swipe(1, &[0, 1, 2, 3], 1000, on, 2000, t0 + ms(1250));
         slide.update_swipe(-600.0, 2010);
-        assert_eq!(slide.value(t0 + ms(1000)), Some(2.0));
-        assert_eq!(slide.end_swipe(false, 2500, t0 + ms(1000)), Some(2));
+        assert_eq!(slide.value(t0 + ms(1250)), Some(2.0));
+        assert_eq!(slide.end_swipe(false, 2500, t0 + ms(1250)), Some(2));
         slide.step(t0 + ms(1500));
 
         // Last workspace stretches past `last` and eases back to `last`.
         slide.observe(3, &[0, 1, 2, 3], 1000, on, false, t0 + ms(2000));
-        slide.begin_swipe(3, &[0, 1, 2, 3], 1000, on, 3000, t0 + ms(2000));
+        slide.step(t0 + ms(2250));
+        slide.begin_swipe(3, &[0, 1, 2, 3], 1000, on, 3000, t0 + ms(2250));
         slide.update_swipe(-200.0, 3010);
-        let end_pull = slide.value(t0 + ms(2000)).unwrap();
+        let end_pull = slide.value(t0 + ms(2250)).unwrap();
         assert!(end_pull > 3.0 && end_pull < 3.0 + SWIPE_EDGE_MAX);
         assert_eq!(slide.take_progress(), Some((3.0, 0.0)));
-        assert_eq!(slide.end_swipe(false, 3500, t0 + ms(2000)), Some(3));
-        assert!(!slide.step(t0 + ms(2500)));
+        assert_eq!(slide.end_swipe(false, 3500, t0 + ms(2250)), Some(3));
+        assert!(!slide.step(t0 + ms(2750)));
     }
 }
