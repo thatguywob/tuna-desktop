@@ -5560,7 +5560,7 @@ mod apps_refresh_tests {
     #[test]
     fn ending_drag_clears_active_and_requests_coalesced_refresh_only_when_dirty() {
         let _dispatch = crate::test_dispatch_guard();
-        let context = gtk::glib::MainContext::new();
+        let context = gtk4::glib::MainContext::new();
         context
             .with_thread_default(|| {
                 let runs = Rc::new(Cell::new(0u32));
