@@ -9226,7 +9226,8 @@ fn strip_center_focused_column_always_on_overflow_and_single_column() {
     assert_eq!(f.manager.model().focused(), Some(f.id_b));
 
     // "on-overflow": keeps two fitting columns side-by-side, centers when
-    // the new and previously focused columns overflow together.
+    // the new column overflows together with the column beside it on the
+    // side the focus came from.
     f.manager.set_strip_config(
         &mut f.comp.state,
         StripLayoutConfig {
@@ -9245,12 +9246,21 @@ fn strip_center_focused_column_always_on_overflow_and_single_column() {
     // Make C wider (2/3 = 826px): B + C (1490px) overflows -> focusing C from B centers C.
     chord3(&mut f, &[SUPER_LEFT_KEYCODE, R_KEYCODE]);
     assert_eq!(f.manager.geometry(f.id_c).unwrap().size.w, 826);
+    // A fits beside B (1280px): no centering, even though A + C
+    // together (1490px) would overflow.
     f.manager.focus(&mut f.comp.state, Some(f.id_a));
     assert_eq!(f.manager.strip_offset(), 0.0);
     f.manager.focus(&mut f.comp.state, Some(f.id_b));
     f.manager.focus(&mut f.comp.state, Some(f.id_c));
     let c_rect = f.manager.geometry(f.id_c).unwrap();
     assert_eq!(c_rect.loc.x, (1280 - 826) / 2);
+
+    // A jump across B centers C too: the pair is C beside B, the column
+    // on the side the focus came from, not the jumped-from column A.
+    f.manager.focus(&mut f.comp.state, Some(f.id_a));
+    assert_eq!(f.manager.strip_offset(), 0.0);
+    f.manager.focus(&mut f.comp.state, Some(f.id_c));
+    assert_eq!(f.manager.geometry(f.id_c).unwrap().loc.x, (1280 - 826) / 2);
 
     // always-center-single-column centers a lone column even under "never".
     let mut single = layout_windows();
@@ -9433,8 +9443,15 @@ fn strip_focus_follows_mouse_honours_max_scroll_amount() {
             ..StripLayoutConfig::default()
         },
     );
+    // The pointer still hovers C from the click above, so a motion to the
+    // same spot is no crossing — and sticky focus from the keyboard focus
+    // change ignores it until the pointer has travelled. Move off C onto
+    // B first, then hover C, so the hover really crosses into C.
     f.manager
-        .pointer_motion(&mut f.comp.state, (1220.0, 200.0).into(), 5);
+        .pointer_motion(&mut f.comp.state, (700.0, 200.0).into(), 5);
+    assert_eq!(f.manager.model().focused(), Some(f.id_b));
+    f.manager
+        .pointer_motion(&mut f.comp.state, (1220.0, 200.0).into(), 6);
     assert_eq!(f.manager.model().focused(), Some(f.id_c));
     assert_eq!(f.manager.strip_offset(), 632.0);
 
@@ -9449,13 +9466,13 @@ fn strip_focus_follows_mouse_honours_max_scroll_amount() {
         },
     );
     f.manager
-        .pointer_motion(&mut f.comp.state, (50.0, 200.0).into(), 6);
+        .pointer_motion(&mut f.comp.state, (50.0, 200.0).into(), 7);
     assert_eq!(f.manager.model().focused(), Some(f.id_a));
     assert_eq!(f.manager.strip_offset(), 0.0);
 
     // Stationary pointer during Super+Right does not steal focus back.
     f.manager
-        .pointer_motion(&mut f.comp.state, (100.0, 200.0).into(), 7);
+        .pointer_motion(&mut f.comp.state, (100.0, 200.0).into(), 8);
     chord3(&mut f, &[SUPER_LEFT_KEYCODE, ARROW_RIGHT_KEYCODE]);
     assert_eq!(f.manager.model().focused(), Some(f.id_b));
     f.manager.repick_pointer_window(&mut f.comp.state);

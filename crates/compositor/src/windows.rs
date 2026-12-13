@@ -8162,9 +8162,24 @@ impl WindowManager {
             if fits_current {
                 self.strip_offset
             } else if let Some(p_idx) = prev_idx {
-                let (p_start, p_width) = spans[p_idx];
-                let span_start = col_start.min(p_start);
-                let span_end = (col_start + col_width).max(p_start + p_width);
+                // `on-overflow` keeps two fitting columns side-by-side:
+                // the new column and the one beside it on the side the
+                // focus came from — those are the two columns that end up
+                // side-by-side on screen. Pairing with a non-adjacent
+                // previously focused column would span the columns
+                // between them and center a column that fits beside its
+                // neighbour (focusing the first column from a widened
+                // last one, #1807).
+                let pair_idx = if p_idx == idx {
+                    idx
+                } else if p_idx > idx {
+                    (idx + 1).min(n - 1)
+                } else {
+                    idx.saturating_sub(1)
+                };
+                let (pair_start, pair_width) = spans[pair_idx];
+                let span_start = col_start.min(pair_start);
+                let span_end = (col_start + col_width).max(pair_start + pair_width);
                 if span_end - span_start + 2 * gap <= work_w {
                     minimal(self.strip_offset, col_start, col_width)
                 } else {
