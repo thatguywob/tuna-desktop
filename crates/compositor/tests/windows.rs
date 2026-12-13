@@ -9265,9 +9265,24 @@ fn strip_center_focused_column_always_on_overflow_and_single_column() {
     // always-center-single-column centers a lone column even under "never".
     let mut single = layout_windows();
     single.manager.set_motion_allowed(false);
+    // A close request alone does not remove the window: the test client
+    // only records it, so beta would stay mapped and this would still be
+    // a two-column strip. Drop the client, as a real client exiting does
+    // (dock_close_request_unmaps_and_keeps_sibling), so the strip really
+    // has one column left.
     assert!(single.manager.close_window(single.id_b));
+    pump(
+        &mut single.comp,
+        &mut single.queue_b,
+        &mut single.client_b,
+        |c| c.close_requested,
+    );
+    assert!(single.client_b.close_requested);
+    drop((single.conn_b, single.queue_b, single.client_b));
+    single.comp.pump();
     single.comp.pump();
     single.manager.reconcile(&mut single.comp.state);
+    assert!(single.manager.model().window(single.id_b).is_none());
     single.manager.set_strip_config(
         &mut single.comp.state,
         StripLayoutConfig {
