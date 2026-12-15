@@ -40,6 +40,7 @@ use tuna_shell_control::{
 };
 
 use crate::clipboard;
+use crate::coding_agent;
 use crate::keybindings::{self, Action, Binding, Target};
 
 /// Tuna's own shell keybindings.
@@ -339,6 +340,7 @@ fn describe(action: Action) -> (Category, String, bool) {
         Action::FocusPanel { backward: false } => s(C::Overview, "Switch system controls"),
         Action::FocusPanel { backward: true } => s(C::Overview, "Switch system controls backward"),
         Action::ShowKeyboardShortcuts => p(C::Overview, "Show keyboard shortcuts"),
+        Action::OpenAgent => s(C::System, "Open coding agent"),
         Action::SwitchMonitor => s(C::System, "Switch monitor"),
         Action::RotateMonitor => s(C::System, "Rotate monitor"),
         Action::LockScreen => p(C::System, "Lock screen"),
@@ -750,6 +752,7 @@ struct Watched {
     mutter_keys: Option<gio::Settings>,
     media: Option<gio::Settings>,
     own: Option<gio::Settings>,
+    agent: Option<gio::Settings>,
     mutter: Option<gio::Settings>,
     clipboard: Option<gio::Settings>,
 }
@@ -762,6 +765,7 @@ impl Watched {
             mutter_keys: keybindings::mutter_settings(),
             media: keybindings::media_settings(),
             own: settings(),
+            agent: schema(tuna_agents::SCHEMA),
             mutter: schema(MUTTER_SCHEMA),
             clipboard: clipboard::settings(),
         }
@@ -774,6 +778,7 @@ impl Watched {
             &self.mutter_keys,
             &self.media,
             &self.own,
+            &self.agent,
             &self.mutter,
             &self.clipboard,
         ]
@@ -793,6 +798,7 @@ impl Watched {
             &clipboard::accelerators(self.clipboard.as_ref()),
         );
         bindings.extend(own_bindings(self.own.as_ref()));
+        coding_agent::add_bindings(&mut bindings, self.agent.as_ref(), self.own.as_ref());
         let overlay_key = match self.mutter.as_ref() {
             Some(m)
                 if m.settings_schema()

@@ -72,6 +72,13 @@ forbid = ["@glib"]
 reason = """GSettings reading is the opt-in `gio` feature for the GTK frontends; the compositor
 reads the session file without GIO."""
 
+[[rule]]
+name = "agent-launch-plans"
+crates = ["tuna-agents"]
+forbid = ["@workspace", "@wayland", "@gtk", "@glib", "@pixbuf", "@dbus", "@wire", "@media", "@kms", "@x11"]
+reason = """The agent registry resolves executables and builds argument vectors (#1912);
+settings, clipboard and process launch belong to its callers."""
+
 # --- Wire protocol ----------------------------------------------------------
 
 [[rule]]
@@ -226,7 +233,7 @@ change never reaches the process that holds the keys."""
 [[rule]]
 name = "processes-are-leaves"
 crates = ["tuna-output", "tuna-background", "tuna-magnifier", "tuna-shell-control",
-          "tuna-auth-prompt", "tuna-backlight", "tuna-gdm", "tuna-ibus", "tuna-wallpaper",
+          "tuna-agents", "tuna-auth-prompt", "tuna-backlight", "tuna-gdm", "tuna-ibus", "tuna-wallpaper",
           "tuna-wallpaper-svg", "tuna-compositor", "tuna-shell-host", "tuna-shell-gtk",
           "tuna-greeter", "tuna-osk", "tuna-x11-frames", "tuna-extension", "tuna-extension-ports",
           "tuna-identityd"]

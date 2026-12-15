@@ -1,0 +1,9 @@
+[package]
+name = "tuna-agents"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+description = "Tuna Desktop's coding agent registry and launch arguments"
+
+[dev-dependencies]
+tempfile = "3"

@@ -119,6 +119,7 @@ mod captive_portal;
 mod cli;
 mod clipboard;
 mod close_dialog;
+mod coding_agent;
 mod ctrl_alt_tab;
 mod dash_motion;
 mod display_change;
@@ -3879,8 +3880,9 @@ fn build(app: &adw::Application) {
             }),
         )
     };
-    // GNOME Shell's own keybindings (org.gnome.shell.keybindings).
+    // The shell's session keybindings.
     {
+        let agent_settings = settings(tuna_agents::SCHEMA);
         // The accelerator that fired, for the input-source popup's
         // modifier (SwitcherPopup.show's binding mask).
         let fired_accelerator: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
@@ -3900,6 +3902,7 @@ fn build(app: &adw::Application) {
             let workspace_popup_keys = workspace_popup.clone();
             let run_dialog = run_dialog.clone();
             let shortcuts_overlay = shortcuts_overlay.clone();
+            let agent_settings = agent_settings.clone();
             let (panel_window_keys, panel_held_keys) = (window.clone(), panel_held.clone());
             let ctrl_alt_tab_keys = ctrl_alt_tab.clone();
             let clipboard_keys = clipboard_ui.clone();
@@ -4039,6 +4042,13 @@ fn build(app: &adw::Application) {
                         run_dialog.open();
                     }
                     Action::ShowKeyboardShortcuts => shortcuts_overlay.toggle(),
+                    Action::OpenAgent => {
+                        if let Some(agent) = coding_agent::selected(agent_settings.as_ref()) {
+                            if let Err(error) = coding_agent::open(agent) {
+                                eprintln!("tuna-shell-gtk: open agent: {error}");
+                            }
+                        }
+                    }
                     Action::SwitchMonitor => {
                         let accelerator = fired_accelerator.borrow().clone();
                         monitor_switch_popup.binding(&accelerator);
@@ -4308,6 +4318,7 @@ fn build(app: &adw::Application) {
                 gnome_shell.clone(),
             );
             let shortcuts_settings = shortcuts_settings.clone();
+            let agent_settings = agent_settings.clone();
             let shell = shell.clone();
             let gsd_media_keys = gsd_media_keys.clone();
             let clipboard_keys_settings = clipboard_settings.clone();
@@ -4333,6 +4344,11 @@ fn build(app: &adw::Application) {
                 );
                 let mut list = list;
                 list.extend(shortcuts_overlay::own_bindings(shortcuts_settings.as_ref()));
+                coding_agent::add_bindings(
+                    &mut list,
+                    agent_settings.as_ref(),
+                    shortcuts_settings.as_ref(),
+                );
                 let accels: Vec<(String, u32, u32)> = list
                     .iter()
                     .map(|b| (b.accelerator.clone(), b.modes, b.flags))
@@ -4362,7 +4378,6 @@ fn build(app: &adw::Application) {
                 );
             })
         };
-        apply();
         {
             let owner_changed = {
                 let (gsd_media_keys, apply) = (gsd_media_keys.clone(), apply.clone());
@@ -4402,6 +4417,7 @@ fn build(app: &adw::Application) {
             // the history is on (#1556).
             clipboard::settings(),
             shortcuts_settings,
+            agent_settings,
         ]
         .into_iter()
         .flatten()
@@ -4410,6 +4426,7 @@ fn build(app: &adw::Application) {
             settings.connect_changed(None, move |_, _| apply());
             std::mem::forget(settings);
         }
+        apply();
     }
 
     // GNOME's background settings: the picture (the dark variant under

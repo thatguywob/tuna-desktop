@@ -107,3 +107,80 @@ shortcuts_overlay_proof() {
     gsettings reset org.gnome.settings-daemon.plugins.media-keys custom-keybindings
     pass G-SHORTCUTS-OVERLAY "Super+? (real Super+Shift+/) opens the shortcuts overlay on a tuna-shortcuts layer listing a rebound maximize, its own key, the overview gesture and a custom shortcut; typing searches; a rebind while open updates it; Super+? and Escape close it; its key rebinds live"
 }
+
+# Put stand-ins on the real nested shell's PATH before starting it. Only
+# the intended terminal and app commands can produce the expected receipt.
+open_agent_fixtures() {
+    : >"$ARTIFACTS/open-agent-calls"
+    cat >"$ARTIFACTS/bin/xdg-terminal-exec" <<TERMINAL
+#!/bin/sh
+printf 'terminal %s %s\n' "\$#" "\${1##*/}" >>"$ARTIFACTS/open-agent-calls"
+exec "\$@"
+TERMINAL
+    cat >"$ARTIFACTS/bin/codex" <<CODEX
+#!/bin/sh
+printf 'codex %s\n' "\$#" >>"$ARTIFACTS/open-agent-calls"
+CODEX
+    cat >"$ARTIFACTS/bin/flatpak" <<FLATPAK
+#!/bin/sh
+[ "\$1" = run ] || exit 1
+printf 'flatpak %s %s\n' "\$#" "\$*" >>"$ARTIFACTS/open-agent-calls"
+FLATPAK
+    chmod +x "$ARTIFACTS/bin/xdg-terminal-exec" "$ARTIFACTS/bin/codex" "$ARTIFACTS/bin/flatpak"
+}
+
+open_agent_wait() {
+    oa_tries=0
+    until grep -Fxq "$1" "$ARTIFACTS/open-agent-calls"; do
+        [ "$oa_tries" -lt 20 ] || fail G-OPEN-AGENT "did not observe: $1"
+        oa_tries=$((oa_tries + 1))
+        sleep 0.2
+    done
+}
+
+open_agent_proof() {
+    oa_shell=org.tuna.shell
+    oa_keys=org.tuna.shell.keybindings
+    oa_calls="$ARTIFACTS/open-agent-calls"
+    [ "$(gsettings get "$oa_shell" default-agent)" = "''" ] ||
+        fail G-OPEN-AGENT "default agent is not empty"
+    [ "$(gsettings get "$oa_keys" open-agent)" = '@as []' ] ||
+        fail G-OPEN-AGENT "open-agent is bound by default"
+
+    gsettings set "$oa_keys" open-agent "['<Super>F8']"
+    sleep 1
+    xdotool key super+F8
+    sleep 1
+    [ ! -s "$oa_calls" ] || fail G-OPEN-AGENT "a keypress launched without an agent selected"
+
+    gsettings reset "$oa_keys" open-agent
+    gsettings set "$oa_shell" default-agent codex
+    sleep 1
+    xdotool key super+F8
+    sleep 1
+    [ ! -s "$oa_calls" ] || fail G-OPEN-AGENT "a keypress launched with the shortcut unset"
+
+    gsettings set "$oa_keys" open-agent "['<Super>F8']"
+    sleep 1
+    xdotool key super+F8
+    open_agent_wait 'codex 0'
+    [ "$(cat "$oa_calls")" = "$(printf 'terminal 1 codex\ncodex 0')" ] ||
+        fail G-OPEN-AGENT "the CLI did not launch exactly once via xdg-terminal-exec without a prompt"
+
+    gsettings set "$oa_shell" default-agent agents
+    gsettings set "$oa_keys" open-agent "['<Super>F9']"
+    sleep 1
+    xdotool key super+F8 super+F9
+    open_agent_wait 'flatpak 2 run org.tunaos.Agents'
+    oa_expected="$(printf 'terminal 1 codex\ncodex 0\nflatpak 2 run org.tunaos.Agents')"
+    [ "$(cat "$oa_calls")" = "$oa_expected" ] ||
+        fail G-OPEN-AGENT "the old chord remained active or the new chord launched the wrong agent"
+
+    gsettings reset "$oa_shell" default-agent
+    sleep 1
+    xdotool key super+F9
+    sleep 1
+    [ "$(cat "$oa_calls")" = "$oa_expected" ] ||
+        fail G-OPEN-AGENT "the shortcut still launched after opting out"
+    pass G-OPEN-AGENT "nested keys launch nothing until both settings are set; then they launch the selected CLI or desktop app, follow a live rebind and stop when the agent is reset"
+}

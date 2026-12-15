@@ -112,6 +112,8 @@ pub enum Action {
     /// Tuna's own keyboard shortcuts overlay
     /// (`org.tuna.shell.keybindings show-keyboard-shortcuts`).
     ShowKeyboardShortcuts,
+    /// Launch the selected coding agent, if any.
+    OpenAgent,
     /// One of mutter's other window keys, carried out by the compositor
     /// on the focused window (`show-desktop` needs none).
     Window(tuna_shell_control::WindowAction),

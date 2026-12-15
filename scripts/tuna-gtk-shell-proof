@@ -21,8 +21,8 @@
 #   window's subsurfaces stack where the client placed them) only.
 #   --grid-hover-only runs panel readiness, G-GRID-HOVER, G-GRID-REORDER,
 #   G-GRID-ON-DEMAND and G-SHELL-STABLE only.
-#   --shortcuts-overlay-only runs panel readiness and G-SHORTCUTS-OVERLAY
-#   (Tuna's Super+? keyboard shortcuts overlay, live bindings) only.
+#   --shortcuts-overlay-only runs panel readiness, G-SHORTCUTS-OVERLAY
+#   (Super+?, live bindings) and G-OPEN-AGENT (opt-in agent shortcut).
 #   --welcome-only runs panel readiness, G-WELCOME-DIALOG, G-WELCOME-ONCE,
 #   G-WELCOME-TOUR, G-WELCOME-NO-TOUR and G-SHELL-STABLE only (#1196).
 #   --keyboard-routes-only runs panel readiness and the P-A11Y-02 keyboard
@@ -1999,6 +1999,9 @@ printf '%s %s\n' "\$(date +%s%N)" "\$*" >>"$ARTIFACTS/canberra-calls"
 CANBERRA
 chmod +x "$ARTIFACTS/bin/canberra-gtk-play"
 chmod +x "$ARTIFACTS/bin/wpctl" "$ARTIFACTS/bin/pw-dump" "$ARTIFACTS/bin/pw-cli"
+if [ "$SHORTCUTS_OVERLAY_ONLY" = 1 ]; then
+    open_agent_fixtures
+fi
 PATH="$ARTIFACTS/bin:$PATH"
 export PATH
 SYSBUS_INFO="$(dbus-daemon --session --fork --print-address=1 --print-pid=1)"
@@ -3252,6 +3255,7 @@ if [ "$SHORTCUTS_OVERLAY_ONLY" = 1 ]; then
         fail G-SHORTCUTS-OVERLAY "desktop never became ready"
     sleep 2
     shortcuts_overlay_proof
+    open_agent_proof
     grep -q panicked "$LOG" && fail G-NOPANIC "panic in nested log"
     exit 0
 fi

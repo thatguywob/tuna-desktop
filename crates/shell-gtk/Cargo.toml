@@ -46,6 +46,7 @@ roxmltree = "0.21"
 # The pad OSD's libwacom layout diagram (pad_osd.rs).
 resvg.workspace = true
 svgtypes = "0.16"
+tuna-agents = { path = "../agents", version = "0.1.0" }
 tuna-shell-host = { path = "../shell-host", version = "0.1.0" }
 tuna-ibus = { path = "../ibus", version = "0.1.0" }
 tuna-shell-control = { path = "../shell-control-schema", version = "0.1.0", features = ["gio"] }

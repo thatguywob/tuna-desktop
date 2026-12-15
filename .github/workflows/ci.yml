@@ -1703,7 +1703,8 @@ jobs:
         run: scripts/tuna-gtk-shell-proof --app-menu-only --artifacts gtk-shell-artifacts/app-menu
       # Tuna's Super+? keyboard shortcuts overlay: real keys open it, it
       # lists the live bindings (a rebind shows at once), search, close.
-      - name: Keyboard shortcuts overlay
+      # The same nested session proves the opt-in coding-agent shortcut.
+      - name: Keyboard shortcuts overlay and open agent
         if: ${{ !cancelled() && steps.proof-binaries.outcome == 'success' }}
         timeout-minutes: 8
         env:

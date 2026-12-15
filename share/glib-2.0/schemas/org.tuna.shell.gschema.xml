@@ -163,6 +163,13 @@
       </description>
     </key>
   </schema>
+  <schema id="org.tuna.shell" path="/org/tuna/shell/">
+    <key name="default-agent" type="s">
+      <default>''</default>
+      <summary>Default coding agent</summary>
+      <description>The coding agent to open on request. An empty value keeps agent features off.</description>
+    </key>
+  </schema>
   <schema id="org.tuna.shell.keybindings" path="/org/tuna/shell/keybindings/">
     <key name="show-keyboard-shortcuts" type="as">
       <default>['&lt;Super&gt;question']</default>
@@ -173,6 +180,11 @@
         and custom shortcuts. Super+? (Super+Shift+/ on a US layout) is
         free in GNOME 51 and in Bluefin's and Dakota's own bindings.
       </description>
+    </key>
+    <key name="open-agent" type="as">
+      <default>[]</default>
+      <summary>Open coding agent</summary>
+      <description>Open the selected coding agent. Unbound by default and inactive until an agent is selected.</description>
     </key>
   </schema>
   <!-- Blur my Shell's root keys, at the extension's dconf path with its

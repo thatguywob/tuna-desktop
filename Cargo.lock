@@ -5890,6 +5890,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "tuna-agents"
+version = "0.1.0"
+dependencies = [
+ "tempfile",
+]
+
+[[package]]
 name = "tuna-auth-prompt"
 version = "0.1.0"
 dependencies = [
@@ -6110,6 +6117,7 @@ dependencies = [
  "serde_json",
  "svgtypes",
  "tempfile",
+ "tuna-agents",
  "tuna-auth-prompt",
  "tuna-background",
  "tuna-backlight",

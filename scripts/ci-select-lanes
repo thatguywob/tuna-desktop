@@ -225,6 +225,8 @@ CORE_APPS_SOURCES = [
 ]
 
 OWNED = [
+    ("crates/agents/*", ["gtk-shell"]),
+    ("scripts/lib/tuna-shortcuts-overlay-proof.sh", ["gtk-shell"]),
     ("scripts/tuna-gtk-shell-proof", ["gtk-shell", "journey"]),
     # Sourced by it, in place: the proof's later sections, split into
     # parts so no single file outgrows what CI's shellcheck can analyse.
