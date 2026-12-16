@@ -123,6 +123,11 @@ pub struct Launched {
 /// Spawn `manifest`'s binary with a fresh socket pair on its standard
 /// input. Standard output and error go to the shell's (the journal).
 pub fn launch(manifest: &Manifest) -> io::Result<Launched> {
+    launch_with_stderr(manifest, Stdio::inherit())
+}
+
+/// Spawn as usual, but send stderr to the development command.
+pub fn launch_with_stderr(manifest: &Manifest, stderr: Stdio) -> io::Result<Launched> {
     let (ours, theirs) = UnixStream::pair()?;
     let exec: &Path = &manifest.exec;
     let mut command = Command::new(exec);
@@ -132,7 +137,7 @@ pub fn launch(manifest: &Manifest) -> io::Result<Launched> {
         .current_dir("/")
         .stdin(Stdio::from(OwnedFd::from(theirs)))
         .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit());
+        .stderr(stderr);
     let child = command.spawn()?;
     limit(&child);
     Ok(Launched {
